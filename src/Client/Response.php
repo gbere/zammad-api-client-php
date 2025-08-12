@@ -7,56 +7,23 @@
 
 namespace ZammadAPIClient\Client;
 
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
 class Response
 {
-    private $status_code;
-    private $reason_phrase;
     private $body;
     private $headers;
     private $data  = [];
     private $error = null;
 
-    public function __construct(
-        $status_code,
-        $reason_phrase,
-        $body,
-        array  $headers = []
-    )
+    public function __construct(private ResponseInterface $response)
     {
-        $this->status_code   = intval($status_code);
-        $this->reason_phrase = $reason_phrase;
-        $this->body          = $body;
-        $this->headers       = $headers;
-
-        // Support case insensitve HTTP header names (Content-Type vs content-type)
-        $lowercase_headers = array_change_key_case($this->headers, CASE_LOWER);
-
-        // Store decoded JSON data, if present
-        if (
-            !empty( $lowercase_headers['content-type'] )
-            && mb_strpos( $lowercase_headers['content-type'][0], 'application/json;' ) !== false
-        ) {
-            $this->data = json_decode( $this->body, true );
-
-            if ( !empty( $this->data['error'] ) ) {
-                $this->error = $this->data['error'];
-            }
+        try {
+            $this->data = $this->response->toArray();
+            $this->body = $this->response->getContent();
+        } catch (\Exception $e) {
+            $this->error = $e->getMessage();
         }
-    }
-
-    public function getStatusCode()
-    {
-        return $this->status_code;
-    }
-
-    public function getReasonPhrase()
-    {
-        return $this->reason_phrase;
-    }
-
-    public function getStatusMessage()
-    {
-        return $this->status_code . ' - ' . $this->reason_phrase;
     }
 
     public function getBody()
