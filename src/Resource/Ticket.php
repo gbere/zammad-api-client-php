@@ -41,4 +41,25 @@ class Ticket extends AbstractResource
 
         return $ticket_articles;
     }
+
+    public function createSharedDraft(array $values): void
+    {
+        if ($this->isDirty()) {
+            throw new \LogicException('The ticket must be saved before create a shared draft');
+        }
+
+        $values['ticket_id'] = $this->getID();
+
+        $url = sprintf('tickets/%s/shared_draft', $this->getID());
+        $response = $this->getClient()->put(
+            $url,
+            [
+                'new_article' => $values,
+            ]
+        );
+
+        if ( $response->hasError() ) {
+            throw new \HttpException(422, $response->getError());
+        }
+    }
 }
